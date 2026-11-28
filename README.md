@@ -41,8 +41,12 @@ checked with `lintian`.
 
   It accepts only installed `scx_*` names and options made of letters, digits and
   `- _ = . , : / +`.
-- **Modes are option presets.** They are the ones scx_loader ships. The window shows the
-  exact command each one runs. Custom… takes your own options.
+- **Modes are option presets.** They are the ones scx_loader ships
+  ([sched-ext/scx-loader](https://github.com/sched-ext/scx-loader)). Two modes that run the
+  same command are one choice, named after both, such as "Gaming, Low Latency". The window
+  shows the exact command each one runs. Custom… takes your own options. Options an older
+  release used are read as the mode they were, so starting it again writes ones the scheduler
+  accepts.
 - **Nothing starts at boot unless you tick "Start at boot".** The app itself only starts at
   login if you tick "Start at login" in the tray menu. It then runs tray-only and never builds
   the window until you open it.
@@ -53,4 +57,5 @@ away. The kernel also does this by itself when a scheduler stalls for too long.
 ## License
 
 MIT. Scheduler groups and descriptions follow sched-ext/scx (`services/catalog.json` and each
-scheduler's README); mode presets follow scx_loader.
+scheduler's README); mode presets follow scx_loader (sched-ext/scx-loader,
+`crates/scx_loader/src/config.rs`).
