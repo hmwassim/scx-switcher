@@ -7,7 +7,8 @@
 /*
  * Groups follow sched-ext/scx services/catalog.json. Descriptions come from that file where it
  * has one, otherwise from each scheduler's README. Mode options are scx_loader's own presets
- * (crates/scx_loader/src/config.rs). What is installed always comes from the system.
+ * (sched-ext/scx-loader, crates/scx_loader/src/config.rs); modes with the same options are
+ * one mode. What is installed always comes from the system.
  */
 namespace catalog {
 
@@ -32,6 +33,8 @@ QString groupLabel(Group group);
 /* Modes: "auto", "gaming", "powersave", "lowlatency", "server", "custom" */
 QStringList modes(const QString &binary);
 QString modeLabel(const QString &mode);
+/* The mode's label, with those of identical modes: "Gaming, Low Latency" */
+QString modeLabel(const QString &binary, const QString &mode);
 QStringList options(const QString &binary, const QString &mode);
 QString modeFor(const QString &binary, const QStringList &options);
 

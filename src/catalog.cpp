@@ -22,7 +22,7 @@ static const QList<Scheduler> KNOWN = {
    {"scx_beerland", "Beerland", "Locality", "Prioritizes locality and scalability.",
     "Cache-heavy work, many CPUs", G::Stable},
    {"scx_bpfland", "BPFland", "Interactive", "Prioritizes interactive workloads.",
-    "Gaming, streaming, audio", G::Stable},
+    "Gaming, streaming, audio, Linux 6.16 or newer", G::Stable},
    {"scx_flash", "Flash", "Low latency", "Fair and predictable, even under load.",
     "Multimedia and audio", G::Stable},
    {"scx_p2dq", "P2DQ", "General purpose", "Balances load across caches and NUMA nodes.",
@@ -63,13 +63,25 @@ static const QSet<QString> TOOLS = {"scx_loader", "scx_characterize", "scx_forge
 
 static const QStringList MODES = {"auto", "gaming", "powersave", "lowlatency", "server"};
 
+/* scx_loader's presets, sched-ext/scx-loader crates/scx_loader/src/config.rs */
 static const QHash<QString, QHash<QString, QString>> PRESETS = {
    {"scx_bpfland",
     {{"auto", "-m auto"},
      {"gaming", "-m all"},
-     {"powersave", "-s 20000 -m powersave -I 100 -t 100"},
-     {"lowlatency", "-m performance -w"},
-     {"server", "-s 20000 -S"}}},
+     {"powersave", "-s 20000 -m powersave"},
+     {"lowlatency", "-m performance"},
+     {"server", "-s 20000"}}},
+   {"scx_flash",
+    {{"auto", ""},
+     {"gaming", "-m performance"},
+     {"powersave", "-m powersave -I 100 -t 100"},
+     {"lowlatency", "-m performance"},
+     {"server", "-s 20000"}}},
+   {"scx_beerland",
+    {{"auto", ""},
+     {"gaming", "-m performance"},
+     {"powersave", "-m powersave"},
+     {"lowlatency", "-m performance"}}},
    {"scx_lavd",
     {{"auto", "--autopilot --pinned-slice-us 500"},
      {"gaming", "--performance --pinned-slice-us 500"},
@@ -93,6 +105,18 @@ static const QHash<QString, QHash<QString, QString>> PRESETS = {
      {"gaming", "-s 700"},
      {"powersave", "-m powersave"},
      {"lowlatency", "-s 700 -m performance -w"}}},
+};
+
+/*
+ * Presets an upstream release dropped options from, as /etc/default/scx may still hold them:
+ * read as the mode they were, so starting it again writes options the scheduler accepts.
+ * scx_bpfland 1.1.5 lost -w, -I, -t and -S.
+ */
+static const QHash<QString, QHash<QString, QString>> FORMER = {
+   {"scx_bpfland",
+    {{"powersave", "-s 20000 -m powersave -I 100 -t 100"},
+     {"lowlatency", "-m performance -w"},
+     {"server", "-s 20000 -S"}}},
 };
 
 static QStringList programsInPath() {
@@ -151,11 +175,24 @@ QString groupLabel(Group group) {
    return "Other";
 }
 
+/* A mode that runs the same command as an earlier one is that mode: shown once, both names */
+static QString sameAs(const QString &binary, const QString &mode) {
+   const auto presets = PRESETS.value(binary);
+   for (const QString &earlier : MODES) {
+      if (earlier == mode)
+         break;
+      if ((earlier == "auto" || presets.contains(earlier)) &&
+          presets.value(earlier).simplified() == presets.value(mode).simplified())
+         return earlier;
+   }
+   return {};
+}
+
 QStringList modes(const QString &binary) {
    QStringList list = {"auto"};
    const auto presets = PRESETS.value(binary);
    for (const QString &mode : MODES)
-      if (mode != "auto" && presets.contains(mode))
+      if (mode != "auto" && presets.contains(mode) && sameAs(binary, mode).isEmpty())
          list << mode;
    list << "custom";
    return list;
@@ -169,6 +206,14 @@ QString modeLabel(const QString &mode) {
    return LABELS.value(mode, mode);
 }
 
+QString modeLabel(const QString &binary, const QString &mode) {
+   QStringList labels = {modeLabel(mode)};
+   for (const QString &other : MODES)
+      if (other != mode && PRESETS.value(binary).contains(other) && sameAs(binary, other) == mode)
+         labels << modeLabel(other);
+   return labels.join(", ");
+}
+
 QStringList options(const QString &binary, const QString &mode) {
    return PRESETS.value(binary).value(mode).split(' ', Qt::SkipEmptyParts);
 }
@@ -177,6 +222,10 @@ QString modeFor(const QString &binary, const QStringList &options) {
    for (const QString &mode : modes(binary))
       if (mode != "custom" && catalog::options(binary, mode) == options)
          return mode;
+   const auto former = FORMER.value(binary);
+   for (auto it = former.begin(); it != former.end(); ++it)
+      if (it.value().split(' ', Qt::SkipEmptyParts) == options)
+         return sameAs(binary, it.key()).isEmpty() ? it.key() : sameAs(binary, it.key());
    return "custom";
 }
 
