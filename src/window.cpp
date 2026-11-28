@@ -376,7 +376,7 @@ void Window::fillModes() {
    const QSignalBlocker block(m_mode);
    m_mode->clear();
    for (const QString &mode : catalog::modes(selected()))
-      m_mode->addItem(mode == "custom" ? "Custom…" : catalog::modeLabel(mode), mode);
+      m_mode->addItem(mode == "custom" ? "Custom…" : catalog::modeLabel(selected(), mode), mode);
    const int index = m_mode->findData(keep);
    m_mode->setCurrentIndex(index >= 0 ? index : 0);
 }
@@ -446,7 +446,7 @@ void Window::updateInfo() {
 
 static QString describe(const QString &binary, const QStringList &options) {
    return QString("%1 (%2)").arg(catalog::name(binary),
-                                 catalog::modeLabel(catalog::modeFor(binary, options)));
+                                 catalog::modeLabel(binary, catalog::modeFor(binary, options)));
 }
 
 void Window::updateStatus() {
