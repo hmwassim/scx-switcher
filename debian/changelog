@@ -1,3 +1,12 @@
+scx-switcher (3.0.3-1) trixie; urgency=medium
+
+  * Follow scx_loader's current presets: BPFland's Power Save, Low Latency
+    and Server use the options scx 1.1.5 accepts; Flash and Beerland get
+    their modes; modes that run the same command are one choice.
+  * Read BPFland options saved by earlier releases as the mode they were.
+
+ -- hmwassim <hmwassim@tuta.io>  Sat, 28 Nov 2026 23:40:34 +0100
+
 scx-switcher (3.0.2-1) trixie; urgency=medium
 
   * Point to scx-scheds' own repository, scx-bundler is archived.
